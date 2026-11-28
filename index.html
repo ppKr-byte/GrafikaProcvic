@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grafika v počítači: pixely, vektory, průhlednost</title>
+<style>
+:root{--ink:#14183a;--bg:#eef2fa;--m:#e5007d;--c:#0098b8;--y:#ffcf00;--g:#1f9d55}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font:17px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--bg)}
+header{padding:44px 20px 32px;color:#fff;background:linear-gradient(rgba(255,255,255,.09) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,rgba(255,255,255,.09) 1px,transparent 1px) 0 0/24px 24px,var(--ink)}
+header div{max-width:980px;margin:auto}
+h1{margin:0 0 8px;font-size:clamp(2rem,6vw,3.4rem);line-height:1.05;letter-spacing:-.02em}
+header p{margin:0;max-width:52ch;opacity:.88}
+nav{position:sticky;top:0;z-index:5;background:var(--y);border-bottom:2px solid var(--ink);display:flex;gap:4px;overflow-x:auto;padding:0 12px}
+nav a{padding:10px 12px;color:var(--ink);font-weight:700;text-decoration:none;white-space:nowrap}
+nav a:hover{background:var(--ink);color:var(--y)}
+main{max-width:980px;margin:0 auto;padding:0 14px 40px}
+section{background:#fff;border:2px solid var(--ink);padding:22px;margin:30px 0;box-shadow:7px 7px 0 var(--sh,var(--c));scroll-margin-top:56px}
+h2{margin:0 0 6px;font-size:1.7rem;letter-spacing:-.01em}
+h3{margin:14px 0 8px;font-size:1.2rem}
+.lead{margin:0 0 16px;max-width:70ch}
+.row{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+.col{flex:1 1 230px;min-width:0}
+.view{width:100%;max-width:320px;aspect-ratio:1;border:2px solid var(--ink);background:#fff;touch-action:none;cursor:crosshair;overflow:hidden}
+.view.plain{cursor:auto;touch-action:auto}
+.view>*{display:block;width:100%;height:100%}
+.px{image-rendering:pixelated}
+.cap{font-size:.92rem;margin:6px 0 0}
+button{font:inherit;font-weight:700;border:2px solid var(--ink);background:var(--y);color:var(--ink);padding:7px 14px;cursor:pointer}
+button:hover{background:var(--ink);color:var(--y)}
+button.on{background:var(--ink);color:#fff}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--m);outline-offset:2px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.note{background:#e6f5f9;border-left:6px solid var(--c);padding:10px 14px;margin:14px 0;max-width:75ch}
+.note p{margin:6px 0}
+input[type=range]{width:min(100%,340px);accent-color:var(--m)}
+textarea{width:100%;min-height:90px;font:inherit;padding:10px;border:2px solid var(--ink);margin-bottom:10px}
+table{border-collapse:collapse;width:100%;margin-top:16px}
+td,th{border:2px solid var(--ink);padding:6px 10px;text-align:left}
+th{background:var(--y)}
+.tile{box-sizing:content-box;width:200px;height:200px;border:2px solid var(--ink)}
+.tile canvas{display:block}
+.chk{background:repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/40px 40px}
+.wht{background:#fff}.drk{background:#222}.pnk{background:#ffb3d9}
+.grs{background:linear-gradient(#8fd3ff 60%,#3fa34d 60%)}
+#pex{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:700px;margin-top:12px}
+.card{aspect-ratio:4/3;padding:4px;background:var(--ink);font-size:clamp(.7rem,2.5vw,1rem);line-height:1.2;overflow:hidden}
+.card::after{content:"?";font-size:1.7rem;color:var(--y)}
+.card span{display:none}
+.card.up,.card.ok,.card.up:hover,.card.ok:hover{background:#fff;color:var(--ink)}
+.card.ok{background:#d9f5e4;border-color:var(--g)}
+.card.up::after,.card.ok::after{content:none}
+.card.up span,.card.ok span{display:inline}
+#status{font-weight:700;margin:10px 0 0}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><div>
+<h1>Grafika v počítači</h1>
+<p>Pixely, vektory, rozlišení a průhlednost. Zkoušej, zoomuj, hádej a na konec si zahraj pexeso.</p>
+</div></header>
+<nav>
+<a href="#rastr">Vektor vs. rastr</a><a href="#rozliseni">Rozlišení</a><a href="#kviz">Kvíz</a><a href="#pruhlednost">Průhlednost</a><a href="#pexeso">Pexeso</a>
+</nav>
+<main>
+
+<section id="rastr">
+<h2>Vektor vs. rastr</h2>
+<p class="lead">Oba obrázky vypadají stejně. Rozdíl uvidíš, až je přiblížíš. Posuň posuvník a přejížděj myší (nebo prstem) po obrázku.</p>
+<label>Zoom: <input type="range" id="zoom" min="1" max="40" value="1"></label>
+<span id="zinfo"></span>
+<div class="row" style="margin-top:12px">
+<div class="col"><div class="view" id="vv"></div><p class="cap"><b>Vektor</b> (SVG): uložené jsou tvary a vzorce.</p></div>
+<div class="col"><div class="view"><canvas id="rv" width="300" height="300"></canvas></div><p class="cap"><b>Rastr</b> (40×40 pixelů): uložená je mřížka barevných bodů.</p></div>
+</div>
+<div class="note">
+<p><b>Rastrová grafika</b> je mřížka pixelů, každý má svou barvu (fotky, PNG, JPG, displeje). Při zvětšení vidíš jednotlivé čtverečky.</p>
+<p><b>Vektorová grafika</b> je popis tvarů: kruh, čára, křivka, barva. Počítač ji při každém zvětšení vykreslí znovu, takže zůstane ostrá. Hodí se na loga a ikony, na fotky ne.</p>
+</div>
+</section>
+
+<section id="rozliseni" style="--sh:var(--m)">
+<h2>Zvětšování a zmenšování rozlišení</h2>
+<p class="lead">Rozlišení je počet pixelů na šířku × na výšku. Vyber, z kolika pixelů je obrázek poskládaný, a všechny tři náhledy zobrazíme stejně velké.</p>
+<div class="btns" id="sizes"></div>
+<p><b id="rinfo"></b></p>
+<div class="row">
+<div class="col"><div class="view plain"><canvas id="cA"></canvas></div><p class="cap"><b>Zvětšeno s vyhlazením</b>: prohlížeč barvy dopočítává, obraz se rozpíjí.</p></div>
+<div class="col"><div class="view plain"><canvas id="cB" class="px"></canvas></div><p class="cap"><b>Zvětšeno bez vyhlazení</b>: každý pixel je vidět jako čtvereček.</p></div>
+<div class="col"><div class="view plain" id="vec"></div><p class="cap"><b>Vektor</b> pro srovnání: nemá pixely, takže se nemá co rozpíjet.</p></div>
+</div>
+<div class="note">
+<h3 style="margin-top:0">Proč se obrázek rozpíjí?</h3>
+<p><b>1.</b> V souboru je jen tolik informace, kolik je pixelů. Detaily, které se do mřížky nevešly (tenké čáry, písmo), tam prostě nejsou.</p>
+<p><b>2.</b> Při zvětšení musí počítač vymyslet barvy nových pixelů. Buď zkopíruje nejbližší (vzniknou kostičky), nebo je spočítá jako průměr sousedů (vznikne rozmazání).</p>
+<p><b>3.</b> Ztracené detaily ale nevymyslí. Zmenšíš-li obrázek a pak ho zase zvětšíš, ostrost už se nevrátí.</p>
+</div>
+</section>
+
+<section id="kviz" style="--sh:var(--y)">
+<h2>Minikvíz</h2>
+<p class="lead">Odpověz vlastními slovy. Po kliknutí na <b>Hotovo</b> se ukáže vysvětlení, porovnej ho se svou odpovědí.</p>
+<div id="quiz"></div>
+</section>
+
+<section id="pruhlednost" style="--sh:var(--g)">
+<h2>Průhlednost: JPG vs. PNG</h2>
+<p class="lead"><b>Chyták:</b> Dva soubory leží na šachovnici. Který z nich je opravdu průhledný? Tipni si, a pak zkus změnit pozadí.</p>
+<div class="btns" id="bgs"></div>
+<div class="row">
+<div><div class="tile chk"><canvas id="pA" width="200" height="200"></canvas></div><p class="cap">Soubor A</p></div>
+<div><div class="tile chk"><canvas id="pB" width="200" height="200"></canvas></div><p class="cap">Soubor B</p></div>
+</div>
+<div class="note" id="reveal" hidden>
+<p><b>Soubor A</b> je opravdové PNG. Neobsahuje žádné pozadí, jeho pixely jsou průhledné (alfa kanál), a proto prosvítá cokoli pod ním.</p>
+<p><b>Soubor B</b> je JPG. JPG průhlednost neumí, takže šachovnice je v něm jen obyčejná barva pixelů. Takové obrázky často najdeš při hledání „průhledné PNG“ na internetu. Poznáš je tak, že na jiném pozadí zůstane šachovnice.</p>
+</div>
+<table>
+<tr><th></th><th>JPG</th><th>PNG</th></tr>
+<tr><td>Typ grafiky</td><td>rastr</td><td>rastr</td></tr>
+<tr><td>Komprese</td><td>ztrátová (zahazuje detaily)</td><td>bezztrátová (nic nezahodí)</td></tr>
+<tr><td>Průhlednost</td><td>ne</td><td>ano</td></tr>
+<tr><td>Hodí se na</td><td>fotografie</td><td>loga, ikony, screenshoty, text</td></tr>
+</table>
+<h3>Co dělá JPG s detaily</h3>
+<p>Stáhni kvalitu a sleduj, co se děje kolem hran a písma.</p>
+<label>Kvalita JPG: <input type="range" id="jq" min="1" max="100" value="15"></label>
+<p id="jinfo"></p>
+<div class="view plain" style="max-width:300px"><img id="jimg" class="px" alt="Náhled JPG s artefakty"></div>
+<p class="cap">Šmouhy kolem hran se jmenují artefakty. JPG šetří místo tím, že detaily zahazuje, proto se na ostré hrany a text nehodí.</p>
+</section>
+
+<section id="pexeso" style="--sh:var(--m)">
+<h2>Pexeso pojmů</h2>
+<p class="lead">Najdi dvojice, které k sobě patří. Po nalezení dvojice se ukáže, proč spolu souvisí.</p>
+<div id="pex"></div>
+<p id="status"></p>
+<div class="note" id="why" hidden></div>
+<button id="again">Hrát znovu</button>
+</section>
+
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const ART=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#bfe9f5"/><circle cx="70" cy="30" r="13" fill="#ffcf00"/><path d="M0 100V68l27-27 22 24 15-13 36 36v12z" fill="#14183a"/><path d="M27 41l-8 9 6-2 2 4 3-4 6 2z" fill="#fff"/><path d="M0 82H100M0 87H100M0 92H100M0 97H100" stroke="#e5007d" stroke-width=".8"/><text x="6" y="20" font-family="Arial,sans-serif" font-weight="700" font-size="15" fill="#e5007d">Aa</text></svg>`;
+
+/* Vektor vs. rastr + rozlišení (potřebují načtený obrázek) */
+const img=new Image();
+img.onload=()=>{
+  const raster=document.createElement('canvas');raster.width=raster.height=40;
+  raster.getContext('2d').drawImage(img,0,0,40,40);
+  const vv=$('#vv'),rv=$('#rv'),rc=rv.getContext('2d'),zs=$('#zoom');
+  vv.innerHTML=ART;
+  let z=1,cx=50,cy=50;
+  const draw=()=>{
+    const w=100/z,x=Math.min(Math.max(cx-w/2,0),100-w),y=Math.min(Math.max(cy-w/2,0),100-w);
+    vv.firstChild.setAttribute('viewBox',`${x} ${y} ${w} ${w}`);
+    rc.imageSmoothingEnabled=false;rc.clearRect(0,0,300,300);
+    rc.drawImage(raster,x*.4,y*.4,w*.4,w*.4,0,0,300,300);
+    $('#zinfo').textContent=` ${z}× (v rastru vidíš asi ${Math.max(1,Math.round(40/z))}×${Math.max(1,Math.round(40/z))} pixelů)`;
+  };
+  zs.oninput=()=>{z=+zs.value;draw()};
+  [vv,rv.parentNode].forEach(el=>el.addEventListener('pointermove',e=>{
+    const r=el.getBoundingClientRect();
+    cx=(e.clientX-r.left)/r.width*100;cy=(e.clientY-r.top)/r.height*100;draw();
+  }));
+  draw();
+
+  const cA=$('#cA'),cB=$('#cB'),sb=$('#sizes');
+  $('#vec').innerHTML=ART;
+  const setRes=n=>{
+    [cA,cB].forEach(c=>{c.width=c.height=n;c.getContext('2d').drawImage(img,0,0,n,n)});
+    [...sb.children].forEach(b=>b.classList.toggle('on',+b.dataset.n===n));
+    $('#rinfo').textContent=`${n} × ${n} = ${(n*n).toLocaleString('cs-CZ')} pixelů`;
+  };
+  [8,16,32,64,128,256].forEach(n=>{
+    const b=document.createElement('button');b.textContent=n+'×'+n;b.dataset.n=n;
+    b.onclick=()=>setRes(n);sb.append(b);
+  });
+  setRes(16);
+};
+img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(ART);
+
+/* Kvíz */
+const Q=[
+{q:'Jaký typ grafiky používají displeje (monitor PC, TV, mobil)? Proč myslíš?',
+ ex:'<p><b>Rastrovou.</b> Displej je mřížka drobných svítících bodů (pixelů), každý se skládá z červené, zelené a modré části (RGB). Obraz se proto vždy skládá z pixelů.</p><p>Vektorový obrázek se před zobrazením také převede na pixely (říká se tomu rasterizace). Zkus se podívat na displej lupou nebo přes kapku vody, pixely uvidíš.</p>'},
+{q:'Jaké rozlišení má displej tvého mobilu?',
+ ex:'<p>Dnešní telefony mívají například <b>1080 × 2400</b> pixelů (Full HD+), některé i víc. Svoje rozlišení najdeš v nastavení telefonu nebo ho dohledáš podle názvu modelu.</p><p>Záleží i na tom, jak velký displej je: na malé ploše je stejný počet pixelů nacpaný hustěji, a obraz je proto ostřejší. Té hustotě se říká ppi.</p>'},
+{q:'V jakém rozlišení si pouštíš videa na YouTube, když ti docházejí data na mobilu?',
+ ex:'<p>Nejčastěji <b>360p nebo 480p</b>, někdy i 144p nebo 240p. Méně pixelů znamená méně dat, která se musí stáhnout.</p><p>Příklad: Full HD (1920×1080) má asi 2,07 milionu pixelů, ale 360p (640×360) jen asi 0,23 milionu. To je zhruba <b>9× méně</b>. Na malém displeji telefonu to navíc není tolik poznat.</p>'},
+{q:'Kdybychom dali 4K video na starý projektor v učebně, bude vypadat lépe než Full HD? Proč ano / ne?',
+ ex:'<p><b>Skoro určitě ne.</b> Projektor má pevný počet vlastních pixelů (starší často 1024×768 nebo 1280×720). Víc pixelů, než jich umí zobrazit, mu nic nepřidá: obraz se musí zmenšit a detaily se zahodí.</p><p>Výsledek je omezený nejslabším článkem řetězce. K tomu starý počítač může 4K video sekat.</p>'}
+];
+let qi=0,shown=false;
+function showQ(){
+  const box=$('#quiz');
+  box.innerHTML=`<p class="cap">Otázka ${qi+1} ze ${Q.length}</p><h3>${Q[qi].q}</h3><textarea placeholder="Napiš svou odpověď…" aria-label="Odpověď"></textarea><div class="note" hidden>${Q[qi].ex}</div><button id="go">Hotovo</button>`;
+  shown=false;
+  $('#go').onclick=()=>{
+    if(!shown){
+      box.querySelector('.note').hidden=false;box.querySelector('textarea').readOnly=true;
+      shown=true;$('#go').textContent=qi<Q.length-1?'Další otázka':'Dokončit';
+    }else if(qi<Q.length-1){qi++;showQ()}
+    else{box.innerHTML='<p><b>Kvíz je hotový.</b> Odpovědi si můžeš projít ještě s učitelem a spolužáky.</p><button id="rs">Zkusit znovu</button>';$('#rs').onclick=()=>{qi=0;showQ()}}
+  };
+}
+showQ();
+
+/* Průhlednost */
+function star(g,cx,cy,R,r){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,d=i%2?r:R;g[i?'lineTo':'moveTo'](cx+d*Math.cos(a),cy+d*Math.sin(a))}g.closePath()}
+function paint(c,checker){
+  const g=c.getContext('2d');
+  if(checker)for(let i=0;i<10;i++)for(let j=0;j<10;j++){g.fillStyle=(i+j)%2?'#ccc':'#fff';g.fillRect(i*20,j*20,20,20)}
+  star(g,100,102,86,36);g.fillStyle='#e5007d';g.fill();
+  g.lineWidth=6;g.lineJoin='round';g.strokeStyle='#14183a';g.stroke();
+}
+paint($('#pA'),0);paint($('#pB'),1);
+[['chk','Šachovnice'],['wht','Bílá'],['drk','Tmavá'],['pnk','Růžová'],['grs','Louka']].forEach(([k,t],i)=>{
+  const b=document.createElement('button');b.textContent=t;if(!i)b.className='on';
+  b.onclick=()=>{
+    document.querySelectorAll('.tile').forEach(e=>e.className='tile '+k);
+    [...$('#bgs').children].forEach(x=>x.classList.toggle('on',x===b));
+    if(k!=='chk')$('#reveal').hidden=false;
+  };
+  $('#bgs').append(b);
+});
+const src=document.createElement('canvas');src.width=src.height=200;
+{const g=src.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,200,200);star(g,100,102,86,36);g.fillStyle='#e5007d';g.fill();g.lineWidth=3;g.strokeStyle='#14183a';g.stroke();g.fillStyle='#14183a';g.font='bold 22px Arial,sans-serif';g.fillText('Ahoj',66,110)}
+const jq=$('#jq');
+function jpg(){
+  const u=src.toDataURL('image/jpeg',jq.value/100);$('#jimg').src=u;
+  const kb=s=>(s.length*.75/1024).toFixed(1);
+  $('#jinfo').textContent=`Kvalita JPG ${jq.value} %: ${kb(u)} kB (stejný obrázek jako PNG: ${kb(src.toDataURL('image/png'))} kB)`;
+}
+jq.oninput=jpg;jpg();
+
+/* Pexeso */
+const P=[
+['Full HD','1920×1080','Full HD má 1920 × 1080 pixelů, tedy asi 2 miliony bodů.'],
+['4K','3840×2160','4K má 4× víc pixelů než Full HD.'],
+['Rastrový formát','PNG','PNG je rastrový formát: obraz je mřížka pixelů.'],
+['Vektorová grafika','Logo','Loga se kreslí vektorově, aby šla zvětšit na billboard i zmenšit na vizitku.'],
+['JPG','Fotografie','JPG se hodí na fotky: ztrátová komprese ušetří hodně místa.'],
+['Průhlednost','Alfa kanál','Alfa kanál ukládá u každého pixelu i to, jak moc je průhledný. PNG ho umí, JPG ne.'],
+['Pixel','Nejmenší bod obrazu','Pixel je nejmenší jednobarevný bod rastrového obrazu.'],
+['Rozlišení','Počet pixelů','Rozlišení říká, kolik pixelů na šířku × na výšku obraz má.']
+];
+let open=[],lock=false,moves=0,found=0;
+function newGame(){
+  const deck=P.flatMap((p,i)=>[{i,t:p[0]},{i,t:p[1]}]);
+  for(let k=deck.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[deck[k],deck[j]]=[deck[j],deck[k]]}
+  open=[];lock=false;moves=0;found=0;$('#why').hidden=true;
+  const g=$('#pex');g.innerHTML='';
+  deck.forEach(d=>{
+    const b=document.createElement('button');b.className='card';b.dataset.i=d.i;
+    b.innerHTML=`<span>${d.t}</span>`;b.onclick=()=>flip(b);g.append(b);
+  });
+  stat();
+}
+function stat(){$('#status').textContent=`Tahy: ${moves}, nalezeno ${found} z ${P.length}`+(found===P.length?'. Hotovo, gratulujeme!':'')}
+function flip(b){
+  if(lock||b.classList.contains('up')||b.classList.contains('ok'))return;
+  b.classList.add('up');open.push(b);
+  if(open.length<2)return;
+  moves++;const [a,c]=open;
+  if(a.dataset.i===c.dataset.i){
+    a.className=c.className='card ok';found++;open=[];
+    $('#why').hidden=false;$('#why').innerHTML=`<p><b>${P[a.dataset.i][0]} + ${P[a.dataset.i][1]}:</b> ${P[a.dataset.i][2]}</p>`;
+  }else{
+    lock=true;
+    setTimeout(()=>{a.classList.remove('up');c.classList.remove('up');open=[];lock=false},900);
+  }
+  stat();
+}
+$('#again').onclick=newGame;
+newGame();
+</script>
+</body>
+</html>
