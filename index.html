@@ -83,6 +83,19 @@ th{background:var(--y)}
 .card.up span,.card.ok span{display:inline}
 #status{font-weight:700;margin:10px 0}
 .pager{display:flex;justify-content:space-between;margin:0 0 40px}
+input[type=text]{font:inherit;padding:6px 10px;border:2px solid var(--ink);width:min(100%,360px)}
+#sheet{display:none}
+@media print{
+  @page{margin:16mm}
+  body>*:not(#sheet){display:none!important}
+  body{background:#fff;font-size:12pt;line-height:1.4}
+  #sheet{display:block}
+  #sheet h1{font-size:20pt;margin:0 0 6px}
+  #sheet h2{font-size:14pt;margin:18px 0 6px;border-bottom:2px solid #14183a;break-after:avoid}
+  #sheet .it{break-inside:avoid;margin:0 0 10px}
+  #sheet .pq{font-weight:700;margin:0 0 3px}
+  #sheet .pa{margin:0;padding-left:10px;border-left:4px solid #0098b8}
+}
 </style>
 </head>
 <body>
@@ -92,7 +105,7 @@ th{background:var(--y)}
 
 <section class="step" data-t="Vektor vs. rastr">
 <h2>Vektor vs. rastr</h2>
-<p>Zkus si obrázky přiblížit zoomem a projdi si je kurzorem.</p>
+<p>Vektor a rastr jsou dva způsoby, jak se dá obrázek uložit. Zkus si obrázky přiblížit zoomem a projdi si je kurzorem.</p>
 <div class="split"><div>
 <div class="pair">
 <div><div class="view" id="vv"></div><p class="cap"><b>Vektor</b></p></div>
@@ -149,8 +162,17 @@ th{background:var(--y)}
 <button id="again">Hrát znovu</button>
 </section>
 
+<section class="step" data-t="Odevzdání" style="--sh:var(--g)">
+<h2>Odevzdání do Učebny</h2>
+<p>Napiš své jméno, vytvoř PDF se svými odpověďmi a nahraj ho do Učebny.</p>
+<p><label>Jméno a třída: <input type="text" id="nm" autocomplete="name"></label></p>
+<button id="pdf">Vytvořit PDF</button>
+<div class="note"><p>Otevře se okno tisku. Jako tiskárnu (cíl) vyber <b>Uložit jako PDF</b>, ulož soubor a ten pak nahraj do Učebny. Odpovědi, které jsi nenapsal, se v PDF objeví jako „bez odpovědi“.</p></div>
+</section>
+
 <div class="pager"><button id="prev">← Zpět</button><button id="next">Další →</button></div>
 </main>
+<div id="sheet"></div>
 <script>
 const $=s=>document.querySelector(s);
 const qa=(q,ex)=>`<div class="blk"><p class="q">${q}</p><textarea aria-label="Odpověď"></textarea><button class="done">Hotovo</button><div class="note" hidden>${ex}</div></div>`;
@@ -247,11 +269,11 @@ fill('#q3',[dd('Které rozlišení patří k jakému označení?',[['HD','1280×
 ]);
 fill('#q4',[
  qa('Co se děje s hranami a textem na obrázku, když snížíš jeho kvalitu?','<p>Kolem hran a písma vznikají šmouhy, „komáří“ šum a čtverečky, barvy se rozpíjejí do okolí. JPG šetří místo tím, že jemné detaily zahazuje (ztrátová komprese), a ostré přechody mu dělají největší problém.</p>'),
- qa('PNG vs JPG - který formát bude lepší na loga s textem a který na fotky?','<p><b>Loga s textem:</b> PNG, protože je bezztrátové (hrany zůstanou ostré) a umí průhlednost. Ještě lepší je vektor, třeba SVG.</p><p><b>Fotky:</b> JPG. Plynulé barevné přechody se stlačí dobře, soubor je malý a artefakty nejsou tolik vidět.</p>')
+ qa('Který formát bude lepší na loga s textem a který na fotky?','<p><b>Loga s textem:</b> PNG, protože je bezztrátové (hrany zůstanou ostré) a umí průhlednost. Ještě lepší je vektor, třeba SVG.</p><p><b>Fotky:</b> JPG. Plynulé barevné přechody se stlačí dobře, soubor je malý a artefakty nejsou tolik vidět.</p>')
 ]);
 fill('#q5',[
  qa('Co jsi se dozvěděl o vektorové grafice?','<p>Vektorová grafika ukládá <b>tvary a vzorce</b>, ne pixely. Dá se libovolně zvětšit bez ztráty ostrosti a velikost souboru nezávisí na rozlišení. Hodí se na loga, ikony a schémata, na fotky ne.</p>'),
- qa('Co jsi se dozvěděl o rastrové grafice?','<p>Rastrová grafika je <b>mřížka pixelů</b>, každý má barvu (R, G, B, případně i průhlednost). Kvalitu určuje rozlišení. Při zvětšení se obraz rozpíjí nebo se rozpadne na čtverečky. Hodí se na fotky.</p>'),
+ qa('Co jsi se dozvěděl o rastrové grafice?','<p>Rastrová grafika je <b>mřížka pixelů</b>, každý má barvu (R, G, B, případně i průhlednost). Kvalitu určuje rozlišení. Při zvětšení se obraz rozpíjí nebo se rozpadne na čtverečky. Hodí se na fotky a používají ji i displeje.</p>'),
  qa('Souhlasil bys, že čím větší rozlišení, tím větší velikost souboru? Proč ano / ne?','<p><b>Většinou ano.</b> Víc pixelů znamená víc údajů k uložení (4× víc pixelů je zhruba 4× víc dat bez komprese).</p><p>Ne vždy ale: velikost ovlivňuje i formát a komprese (JPG vs. PNG) a obsah obrázku (jednobarevná plocha se stlačí víc než detailní fotka). U vektoru na rozlišení velikost vůbec nezávisí.</p>'),
  qa('Jaké znáš vektorové formáty souboru? Můžeš klidně najít nějaké na internetu.',FMV),
  qa('Jaké znáš rastrové formáty souboru? Můžeš klidně najít nějaké na internetu.',FMR),
@@ -391,6 +413,38 @@ function flip(b){
   stat();
 }
 $('#again').onclick=newGame;newGame();
+
+/* ---------- PDF pro Učebnu (tisk do PDF) ---------- */
+const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function buildSheet(nm){
+  let h=`<h1>Grafika v počítači</h1><p><b>Jméno:</b> ${esc(nm)} &nbsp;&nbsp; <b>Datum:</b> ${new Date().toLocaleDateString('cs-CZ')}</p>`;
+  steps.forEach(st=>{
+    const bl=[...st.querySelectorAll('.blk')];if(!bl.length)return;
+    h+=`<h2>${esc(st.dataset.t)}</h2>`;
+    bl.forEach(k=>{
+      h+=`<div class="it"><p class="pq">${k.querySelector('.q').innerHTML}</p>`;
+      const ta=k.querySelector('textarea');
+      if(ta){const v=ta.value.trim();h+=`<p class="pa">${v?esc(v).replace(/\n/g,'<br>'):'<i>bez odpovědi</i>'}</p>`}
+      else{
+        k.querySelectorAll('.zone').forEach(z=>{
+          const c=[...z.querySelectorAll('.chip')].map(x=>x.textContent).join(', ');
+          h+=`<p class="pa"><b>${esc(z.querySelector('b').textContent)}:</b> ${esc(c)||'–'}</p>`;
+        });
+        const rest=[...k.querySelectorAll('.pool .chip')].map(x=>x.textContent).join(', ');
+        if(rest)h+=`<p class="pa"><i>Nepřiřazeno:</i> ${esc(rest)}</p>`;
+        const m=k.querySelector('.msg').textContent;if(m&&m.startsWith('Správně'))h+=`<p class="pa"><i>${m}</i></p>`;
+      }
+      h+='</div>';
+    });
+  });
+  $('#sheet').innerHTML=h;
+}
+$('#pdf').onclick=()=>{
+  const nm=$('#nm').value.trim()||'(bez jména)',old=document.title;
+  buildSheet(nm);document.title='Grafika - '+nm;
+  addEventListener('afterprint',()=>{document.title=old},{once:true});
+  print();
+};
 </script>
 </body>
 </html>
